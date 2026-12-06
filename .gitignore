@@ -237,3 +237,11 @@ __marimo__/
 # Системные файлы ОС
 .DS_Store
 Thumbs.db
+
+# Локальные файлы Terraform
+.terraform/
+.terraform.lock.hcl
+
+# Файлы состояния
+*.tfstate
+*.tfstate.*
