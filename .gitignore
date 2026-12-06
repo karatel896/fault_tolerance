@@ -221,3 +221,19 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Секреты и переменные окружения
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Настройки редакторов кода (IDE)
+.vscode/
+.idea/
+*.swp
+
+# Системные файлы ОС
+.DS_Store
+Thumbs.db
