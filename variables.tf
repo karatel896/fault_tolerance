@@ -22,7 +22,7 @@ variable "zone" {
   default     = "ru-central1-d"
 }
 
-variable "ssh_public_key" {
+variable "ssh_key_path" {
   description = "/home/matthew/.ssh/id_ed25519.pub"
   type        = string
   sensitive   = true
