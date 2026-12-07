@@ -8,17 +8,20 @@ terraform {
 }
 
 provider "yandex" {
+  token     = var.yc_token
   cloud_id  = var.yc_cloud_id
   folder_id = var.yc_folder_id
   zone      = var.zone
 }
 
-data "yandex_vpc_subnet" "fl8r4bq32sislrsi7t6v" {
-  subnet_id = "fl8r4bq32sislrsi7t6v"
+data "yandex_vpc_subnet" "existing_subnet" {
+  subnet_id = var.subnet_id
 }
 
+# Debian 11 (bullseye) вышел из LTS в 2026-08: security-пул заморожен,
+# cloud-init не может поставить nginx (404). Используем поддерживаемый debian-12.
 data "yandex_compute_image" "debian" {
-  family = "debian-11"
+  family = "debian-12"
 }
 
 resource "yandex_compute_instance" "vm" {
@@ -28,11 +31,11 @@ resource "yandex_compute_instance" "vm" {
   zone                      = "ru-central1-d"
   allow_stopping_for_update = true
 
-resources {
-  cores         = 2
-  memory        = 2
-  core_fraction = 20
-}
+  resources {
+    cores         = 2
+    memory        = 2
+    core_fraction = 20
+  }
 
   boot_disk {
     initialize_params {
@@ -43,7 +46,7 @@ resources {
   }
 
   network_interface {
-    subnet_id = data.yandex_vpc_subnet.fl8r4bq32sislrsi7t6v.id
+    subnet_id = data.yandex_vpc_subnet.existing_subnet.id
     nat       = true
   }
 
@@ -56,14 +59,17 @@ resources {
           shell: /bin/bash
           sudo: ALL=(ALL) NOPASSWD:ALL
           ssh_authorized_keys:
-            - ${file(pathexpand("/home/matthew/.ssh/id_ed25519.pub"))}
-
+            - ${file(pathexpand(var.ssh_key_path))}
       package_update: true
       packages:
         - nginx
       runcmd:
         - systemctl enable --now nginx
     CLOUDINIT
+
+    # Включает serial-консоль в веб-консоли YC — возможность
+    # зайти и посмотреть логи cloud-init, даже если SSH не работает
+    serial-port-enable = "1"
   }
 }
 
@@ -74,7 +80,7 @@ resource "yandex_lb_target_group" "web_tg" {
   dynamic "target" {
     for_each = yandex_compute_instance.vm
     content {
-      subnet_id = data.yandex_vpc_subnet.fl8r4bq32sislrsi7t6v.id
+      subnet_id = data.yandex_vpc_subnet.existing_subnet.id
       address   = target.value.network_interface[0].ip_address
     }
   }
